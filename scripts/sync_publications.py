@@ -103,15 +103,20 @@ def fetch_via_scholarly(scholar_id: str) -> list[dict]:
     import importlib
 
     try:
-        scholarly = importlib.import_module("scholarly")
+        module = importlib.import_module("scholarly")
     except ImportError as error:
         raise RuntimeError(
             "the 'scholarly' package is required for online sync; "
             "install scripts/requirements.txt or run with --offline"
         ) from error
 
-    author = scholarly.search_author_id(scholar_id)
-    author = scholarly.fill(author, sections=["publications"])
+    # scholarly >= 1.7 exposes the client as the ``scholarly`` object inside
+    # the module (``from scholarly import scholarly``), not as module-level
+    # functions. Support both shapes for older installs.
+    client = getattr(module, "scholarly", module)
+
+    author = client.search_author_id(scholar_id)
+    author = client.fill(author, sections=["publications"])
 
     items = []
     for pub in author.get("publications", []):
