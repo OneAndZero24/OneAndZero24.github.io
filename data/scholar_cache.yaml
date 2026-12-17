@@ -1,45 +1,41 @@
-fetched_at: '2026-12-17T09:11:45Z'
-source: scholarly
+fetched_at: '2026-12-17T09:34:28Z'
+source: openalex
 scholar_id: bTL7lzgAAAAJ
 items:
-- scholar_id: bTL7lzgAAAAJ:u-x6o8ySG0sC
-  title: The general framework for few-shot learning by kernel HyperNetworks
-  authors_raw: ''
-  venue_raw: ''
-  year: 2023
-  num_citations: 12
-  pub_url: ''
-  eprint_url: ''
-- scholar_id: bTL7lzgAAAAJ:d1gkVwhDpl0C
-  title: 'InTAct: Interval-based Task Activation Consolidation for Continual Learning'
-  authors_raw: ''
-  venue_raw: ''
-  year: 2025
-  num_citations: 3
-  pub_url: ''
-  eprint_url: ''
-- scholar_id: bTL7lzgAAAAJ:9yKSN-GCB0IC
-  title: 'BARRIER: Bounded Activation Regions for Robust Information Erasure'
-  authors_raw: ''
-  venue_raw: ''
-  year: 2026
-  num_citations: 2
-  pub_url: ''
-  eprint_url: ''
 - scholar_id: bTL7lzgAAAAJ:2osOgNQ5qMEC
   title: 'CLASP: Continual Low-rank Adapters for Spatially Placed Concepts from One
     Hypernetwork'
-  authors_raw: ''
-  venue_raw: ''
+  authors_raw: Wojciech Gromski, Patryk Krukowski, Jan Miksa, Maciej Zięba, Przemysław
+    Spurek
+  venue_raw: arXiv preprint arXiv:2610.01331
   year: 2026
   num_citations: 0
-  pub_url: ''
-  eprint_url: ''
-- scholar_id: bTL7lzgAAAAJ:u5HHmVD_uO8C
-  title: Local learning in deep neural networks
-  authors_raw: ''
-  venue_raw: ''
+  pub_url: https://arxiv.org/abs/2610.01331
+  eprint_url: https://arxiv.org/abs/2610.01331
+- scholar_id: bTL7lzgAAAAJ:9yKSN-GCB0IC
+  title: 'BARRIER: Bounded Activation Regions for Robust Information Erasure'
+  authors_raw: Jan Miksa, Patryk Krukowski, Przemysław Spurek, Dawid Damian Rymarczyk,
+    Marcin Sendera
+  venue_raw: arXiv preprint arXiv:2605.15737
+  year: 2026
+  num_citations: 2
+  pub_url: https://arxiv.org/abs/2605.15737
+  eprint_url: https://arxiv.org/abs/2605.15737
+- scholar_id: bTL7lzgAAAAJ:d1gkVwhDpl0C
+  title: 'InTAct: Interval-based Task Activation Consolidation for Continual Learning'
+  authors_raw: Patryk Krukowski, Jan Miksa, Piotr Helm, Jacek Tabor, Paweł Wawrzyński,
+    Przemysław Spurek
+  venue_raw: arXiv preprint arXiv:2511.17439
   year: 2025
-  num_citations: 0
-  pub_url: ''
+  num_citations: 3
+  pub_url: https://arxiv.org/abs/2511.17439
+  eprint_url: https://arxiv.org/abs/2511.17439
+- scholar_id: bTL7lzgAAAAJ:u-x6o8ySG0sC
+  title: The general framework for few-shot learning by kernel HyperNetworks
+  authors_raw: Marcin Sendera, Marcin Przewięźlikowski, Jan Miksa, Mateusz Rajski,
+    Konrad Karanowski, Maciej Zięba, Jacek Tabor, Przemysław Spurek
+  venue_raw: Machine Vision and Applications
+  year: 2023
+  num_citations: 13
+  pub_url: https://doi.org/10.1007/s00138-023-01403-4
   eprint_url: ''

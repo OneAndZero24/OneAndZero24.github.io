@@ -1,7 +1,7 @@
 scholar_id: bTL7lzgAAAAJ
 scholar_url: https://scholar.google.com/citations?user=bTL7lzgAAAAJ
-scholar_synced_at: '2026-12-17T09:11:45Z'
-last_updated: '2026-12-17T09:11:45Z'
+scholar_synced_at: '2026-12-17T09:34:28Z'
+last_updated: '2026-12-17T09:34:28Z'
 fetch_error: ''
 items:
 - id: barrier
@@ -87,7 +87,7 @@ items:
   venue: Machine Vision and Applications
   status: published
   year: 2023
-  citations: 12
+  citations: 13
   scholar_id: bTL7lzgAAAAJ:u-x6o8ySG0sC
   links:
     paper: https://doi.org/10.1007/s00138-023-01403-4
