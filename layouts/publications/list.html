@@ -23,8 +23,8 @@
   </div>
   {{- end }}
 
-  {{- with $pubs.last_updated }}
-  <p class="pub-updated">Publication list last updated {{ . | time.Format "January 2, 2006" }}.</p>
+  {{- with $pubs.scholar_synced_at }}
+  <p class="pub-updated">Publication list last synced with Google Scholar on {{ . | time.Format "January 2, 2006" }}.</p>
   {{- end }}
 </article>
 

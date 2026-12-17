@@ -1,4 +1,4 @@
-fetched_at: '2026-12-07T15:11:13Z'
+fetched_at: '2026-12-17T09:11:45Z'
 source: scholarly
 scholar_id: bTL7lzgAAAAJ
 items:
@@ -18,17 +18,17 @@ items:
   num_citations: 3
   pub_url: ''
   eprint_url: ''
-- scholar_id: bTL7lzgAAAAJ:2osOgNQ5qMEC
-  title: 'CLASP: Continual Low-rank Adapters for Spatially Placed Concepts from One
-    Hypernetwork'
+- scholar_id: bTL7lzgAAAAJ:9yKSN-GCB0IC
+  title: 'BARRIER: Bounded Activation Regions for Robust Information Erasure'
   authors_raw: ''
   venue_raw: ''
   year: 2026
-  num_citations: 0
+  num_citations: 2
   pub_url: ''
   eprint_url: ''
-- scholar_id: bTL7lzgAAAAJ:9yKSN-GCB0IC
-  title: 'BARRIER: Bounded Activation Regions for Robust Information Erasure'
+- scholar_id: bTL7lzgAAAAJ:2osOgNQ5qMEC
+  title: 'CLASP: Continual Low-rank Adapters for Spatially Placed Concepts from One
+    Hypernetwork'
   authors_raw: ''
   venue_raw: ''
   year: 2026

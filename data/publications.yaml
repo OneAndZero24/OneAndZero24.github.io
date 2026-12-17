@@ -1,7 +1,7 @@
 scholar_id: bTL7lzgAAAAJ
 scholar_url: https://scholar.google.com/citations?user=bTL7lzgAAAAJ
-scholar_synced_at: '2026-11-30T11:17:33Z'
-last_updated: '2026-11-30T11:17:33Z'
+scholar_synced_at: '2026-12-17T09:11:45Z'
+last_updated: '2026-12-17T09:11:45Z'
 fetch_error: ''
 items:
 - id: barrier
@@ -15,7 +15,7 @@ items:
   venue: arXiv preprint
   status: preprint
   year: 2026
-  citations: 0
+  citations: 2
   scholar_id: bTL7lzgAAAAJ:9yKSN-GCB0IC
   links:
     paper: https://arxiv.org/abs/2605.15737

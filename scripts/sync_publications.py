@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import html
 import json
 import os
 import re
@@ -133,6 +134,82 @@ def fetch_via_scholarly(scholar_id: str) -> list[dict]:
                 "eprint_url": pub.get("eprint_url", "") or "",
             }
         )
+    return items
+
+
+SCHOLAR_PROFILE_URL = "https://scholar.google.com/citations"
+
+
+def _strip_tags(text: str) -> str:
+    return html.unescape(re.sub(r"<[^>]+>", "", text)).strip()
+
+
+def fetch_via_scholar_page(scholar_id: str) -> list[dict]:
+    """Fetch the publication list by parsing the public Scholar profile HTML.
+
+    ``scholarly`` sometimes gets blocked from CI runner IPs
+    (``MaxTriesExceededException``). A single plain request with browser
+    headers often still goes through, so this is used as a fallback before
+    giving up and reusing the cached data.
+    """
+    headers = {
+        "User-Agent": (
+            "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
+            "AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
+        ),
+        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+    items: list[dict] = []
+    page_size = 100
+    start = 0
+    for _ in range(20):
+        url = (
+            f"{SCHOLAR_PROFILE_URL}?hl=en&user={urllib.parse.quote(scholar_id)}"
+            f"&cstart={start}&pagesize={page_size}"
+        )
+        request = urllib.request.Request(url, headers=headers)
+        with urllib.request.urlopen(request, timeout=60) as response:
+            page = response.read().decode("utf-8", errors="replace")
+
+        rows = re.findall(r'<tr class="gsc_a_tr">(.*?)</tr>', page, re.S)
+        if not rows and start == 0:
+            raise RuntimeError(
+                "no publications found on the Scholar profile page (likely blocked)"
+            )
+
+        for row in rows:
+            link = re.search(r'<a href="([^"]+)"[^>]*class="gsc_a_at"[^>]*>(.*?)</a>', row, re.S)
+            title = _strip_tags(link.group(2)) if link else ""
+            grays = re.findall(r'<div class="gs_gray">(.*?)</div>', row, re.S)
+            authors = _strip_tags(grays[0]) if len(grays) > 0 else ""
+            venue = _strip_tags(grays[1]) if len(grays) > 1 else ""
+            year_match = re.search(r'<span class="gsc_a_h[^"]*">(\d{4})</span>', row)
+            cites_match = re.search(r'class="gsc_a_ac[^"]*"[^>]*>([^<]*)</a>', row)
+            cites_text = _strip_tags(cites_match.group(1)) if cites_match else ""
+            pub_id = ""
+            href = ""
+            if link:
+                href = html.unescape(link.group(1))
+                id_match = re.search(r"citation_for_view=([^&]+)", href)
+                if id_match:
+                    pub_id = urllib.parse.unquote(id_match.group(1))
+            items.append(
+                {
+                    "scholar_id": pub_id,
+                    "title": title,
+                    "authors_raw": authors,
+                    "venue_raw": venue,
+                    "year": to_int(year_match.group(1)) if year_match else 0,
+                    "num_citations": to_int(cites_text),
+                    "pub_url": f"https://scholar.google.com{href}" if href else "",
+                    "eprint_url": "",
+                }
+            )
+
+        if len(rows) < page_size:
+            break
+        start += page_size
     return items
 
 
@@ -346,8 +423,14 @@ def main() -> int:
                 fetch_source = "serpapi"
             else:
                 log("fetching publications from Google Scholar via scholarly")
-                fetched_items_raw = fetch_via_scholarly(scholar_id)
-                fetch_source = "scholarly"
+                try:
+                    fetched_items_raw = fetch_via_scholarly(scholar_id)
+                    fetch_source = "scholarly"
+                except Exception as primary_error:  # noqa: BLE001 - try the HTML fallback
+                    log(f"scholarly fetch failed: {type(primary_error).__name__}: {primary_error}")
+                    log("falling back to direct Google Scholar profile page fetch")
+                    fetched_items_raw = fetch_via_scholar_page(scholar_id)
+                    fetch_source = "scholar-page"
             log(f"fetched {len(fetched_items_raw)} entries")
         except Exception as error:  # noqa: BLE001 - report and fall back to cache
             fetch_error = f"{type(error).__name__}: {error}"
@@ -389,10 +472,10 @@ def main() -> int:
         "items": items,
     }
 
-    # Only rewrite the output when the actual content changed, so that
-    # scheduled syncs do not create noise commits (and the "last updated"
-    # date always reflects a real change).
-    volatile_keys = ("scholar_synced_at", "last_updated", "fetch_error")
+    # Only rewrite the output when the publication content changed, or when a
+    # fresh fetch succeeded (so scholar_synced_at always reflects the last
+    # successful sync, even if the citation counts happened not to change).
+    volatile_keys = ("last_updated", "fetch_error")
     existing = load_yaml(args.output)
     existing_content = {k: v for k, v in existing.items() if k not in volatile_keys}
     new_content = {k: v for k, v in output.items() if k not in volatile_keys}
