@@ -23,8 +23,12 @@
   </div>
   {{- end }}
 
+  {{- $sourceLabel := "Google Scholar" }}
+  {{- if eq (site.Data.scholar_cache.source | default "") "openalex" }}
+    {{- $sourceLabel = "OpenAlex" }}
+  {{- end }}
   {{- with $pubs.scholar_synced_at }}
-  <p class="pub-updated">Publication list last synced with Google Scholar on {{ . | time.Format "January 2, 2006" }}.</p>
+  <p class="pub-updated">Publication list last synced with {{ $sourceLabel }} on {{ . | time.Format "January 2, 2006" }}.</p>
   {{- end }}
 </article>
 

@@ -33,6 +33,7 @@ import json
 import os
 import re
 import sys
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
@@ -115,6 +116,9 @@ def fetch_via_scholarly(scholar_id: str) -> list[dict]:
     # the module (``from scholarly import scholarly``), not as module-level
     # functions. Support both shapes for older installs.
     client = getattr(module, "scholarly", module)
+    if hasattr(client, "set_retries"):
+        # Keep the retry loop short; the sync falls back to OpenAlex quickly.
+        client.set_retries(2)
 
     author = client.search_author_id(scholar_id)
     author = client.fill(author, sections=["publications"])
@@ -210,6 +214,85 @@ def fetch_via_scholar_page(scholar_id: str) -> list[dict]:
         if len(rows) < page_size:
             break
         start += page_size
+    return items
+
+
+OPENALEX_API_URL = "https://api.openalex.org/works"
+DEFAULT_OPENALEX_AUTHOR_ID = "A5091985492"
+OPENALEX_WORK_TYPES = {"article", "preprint", "review", "book-chapter"}
+
+
+def fetch_via_openalex(openalex_author_id: str, known_items: list[dict]) -> list[dict]:
+    """Fallback citation source: the keyless OpenAlex API.
+
+    GitHub Actions runners are frequently blocked by Google Scholar (HTTP 403 /
+    captcha), while OpenAlex stays reachable. Scholar ids are carried over from
+    the cached entries by matching titles, so the manual overrides keep working.
+
+    Only citation counts and metadata are refreshed here; OpenAlex is used only
+    when Scholar cannot be reached.
+    """
+    params = {
+        "filter": f"author.id:{openalex_author_id}",
+        "per_page": "100",
+        "sort": "publication_year:desc",
+    }
+    url = OPENALEX_API_URL + "?" + urllib.parse.urlencode(params)
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "research-website-sync (oneandzero24.github.io)"}
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        payload = json.load(response)
+
+    scholar_ids_by_title = {
+        normalize_title(item.get("title", "")): item.get("scholar_id", "")
+        for item in known_items
+        if item.get("title") and item.get("scholar_id")
+    }
+
+    items: list[dict] = []
+    for work in payload.get("results", []):
+        if work.get("type") not in OPENALEX_WORK_TYPES:
+            continue
+        title = (work.get("display_name") or "").strip()
+        if not title:
+            continue
+
+        authors = [
+            authorship.get("author", {}).get("display_name", "")
+            for authorship in work.get("authorships", [])
+        ]
+        location = work.get("primary_location") or {}
+        source = ((location.get("source") or {}).get("display_name") or "").strip()
+        landing = location.get("landing_page_url") or ""
+        doi = work.get("doi") or ""
+
+        venue = source
+        eprint_url = ""
+        arxiv_id = ""
+        arxiv_match = re.search(r"arxiv\.([0-9]{4}\.[0-9]{4,5})", doi + " " + landing, re.I)
+        if arxiv_match:
+            arxiv_id = arxiv_match.group(1)
+            venue = f"arXiv preprint arXiv:{arxiv_id}"
+            eprint_url = f"https://arxiv.org/abs/{arxiv_id}"
+        elif source.lower() == "arxiv" and landing:
+            eprint_url = landing
+
+        items.append(
+            {
+                "scholar_id": scholar_ids_by_title.get(normalize_title(title), ""),
+                "title": title,
+                "authors_raw": ", ".join(a for a in authors if a),
+                "venue_raw": venue,
+                "year": to_int(work.get("publication_year")),
+                "num_citations": to_int(work.get("cited_by_count")),
+                "pub_url": landing,
+                "eprint_url": eprint_url,
+            }
+        )
+
+    if not items:
+        raise RuntimeError("no works returned by OpenAlex")
     return items
 
 
@@ -405,6 +488,7 @@ def main() -> int:
 
     manual = load_yaml(args.manual)
     scholar_id = args.scholar_id or os.environ.get("SCHOLAR_ID") or manual.get("scholar_id") or DEFAULT_SCHOLAR_ID
+    openalex_author_id = manual.get("openalex_author_id") or DEFAULT_OPENALEX_AUTHOR_ID
 
     cache = load_yaml(CACHE_PATH)
     cache_items_raw = cache.get("items") or []
@@ -422,20 +506,39 @@ def main() -> int:
                 fetched_items_raw = fetch_via_serpapi(scholar_id, api_key)
                 fetch_source = "serpapi"
             else:
-                log("fetching publications from Google Scholar via scholarly")
+                log("fetching publications from Google Scholar")
                 try:
-                    fetched_items_raw = fetch_via_scholarly(scholar_id)
-                    fetch_source = "scholarly"
-                except Exception as primary_error:  # noqa: BLE001 - try the HTML fallback
-                    log(f"scholarly fetch failed: {type(primary_error).__name__}: {primary_error}")
-                    log("falling back to direct Google Scholar profile page fetch")
                     fetched_items_raw = fetch_via_scholar_page(scholar_id)
                     fetch_source = "scholar-page"
-            log(f"fetched {len(fetched_items_raw)} entries")
-        except Exception as error:  # noqa: BLE001 - report and fall back to cache
+                except urllib.error.HTTPError as page_error:
+                    if page_error.code in (403, 429):
+                        raise RuntimeError(
+                            f"Google Scholar blocked the request (HTTP {page_error.code})"
+                        ) from page_error
+                    log(f"profile page fetch failed: {type(page_error).__name__}: {page_error}")
+                    fetched_items_raw = fetch_via_scholarly(scholar_id)
+                    fetch_source = "scholarly"
+                except Exception as page_error:  # noqa: BLE001 - try the scholarly client
+                    log(f"profile page fetch failed: {type(page_error).__name__}: {page_error}")
+                    fetched_items_raw = fetch_via_scholarly(scholar_id)
+                    fetch_source = "scholarly"
+            log(f"fetched {len(fetched_items_raw)} entries from Google Scholar")
+        except Exception as error:  # noqa: BLE001 - report and fall back to OpenAlex
             fetch_error = f"{type(error).__name__}: {error}"
-            log(f"fetch failed: {fetch_error}")
-            fetched_items_raw = None
+            log(f"Google Scholar fetch failed: {fetch_error}")
+            try:
+                log("falling back to OpenAlex for citation counts")
+                fetched_items_raw = fetch_via_openalex(openalex_author_id, cache_items_raw)
+                fetch_source = "openalex"
+                fetch_error = ""
+                log(f"fetched {len(fetched_items_raw)} entries from OpenAlex")
+            except Exception as openalex_error:  # noqa: BLE001 - fall back to cache
+                fetch_error = (
+                    f"{fetch_error}; openalex: "
+                    f"{type(openalex_error).__name__}: {openalex_error}"
+                )
+                log(f"OpenAlex fallback failed: {type(openalex_error).__name__}: {openalex_error}")
+                fetched_items_raw = None
 
     if fetched_items_raw is not None:
         cache_payload = {

@@ -21,6 +21,10 @@
 
 scholar_id: bTL7lzgAAAAJ
 
+# OpenAlex author id, used as the keyless fallback citation source when Google
+# Scholar blocks the GitHub Actions runner (https://openalex.org/A5091985492).
+openalex_author_id: A5091985492
+
 overrides:
   - scholar_id: "bTL7lzgAAAAJ:9yKSN-GCB0IC" # BARRIER
     id: barrier

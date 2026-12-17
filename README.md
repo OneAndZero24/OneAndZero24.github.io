@@ -69,11 +69,15 @@ The workflow `.github/workflows/sync.yml` runs every Monday:
 4. commits `data/`, `cv/`, and `static/cv.pdf` if anything changed,
 5. rebuilds and deploys the site.
 
-Google Scholar blocks anonymous scraping intermittently. If a scheduled fetch
-fails, the workflow keeps the last committed data (no breakage), and the next
-run tries again. For a more reliable sync, create a [SerpAPI](https://serpapi.com)
-account and add the key as the repository secret `SERPAPI_API_KEY`; the script
-detects it automatically and uses the API instead of scraping.
+Google Scholar blocks anonymous scraping intermittently, especially from
+GitHub Actions runners. The sync tries several sources in order: SerpAPI (if
+`SERPAPI_API_KEY` is set), the public Scholar profile page, the `scholarly`
+client, and finally the keyless [OpenAlex](https://openalex.org) API for
+citation counts. If all of them fail, the workflow keeps the last committed
+data (no breakage) and tries again on the next run. The publications page
+names the source used for the last successful sync. For exact Google Scholar
+counts in CI, create a [SerpAPI](https://serpapi.com) account and add the key
+as the repository secret `SERPAPI_API_KEY`; the script detects it automatically.
 
 ## Deployment
 
